@@ -1,14 +1,14 @@
-import { CameraView, CameraType, useCameraPermissions } from 'expo-camera';
+import { CameraView, useCameraPermissions, BarcodeScanningResult } from 'expo-camera';
 import { useState } from 'react';
-import { Button, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Button, StyleSheet, Text, View } from 'react-native';
 
 export default function App() {
-  const [facing, setFacing] = useState<CameraType>('back');
-  const [permission, requestPermission] = useCameraPermissions();
+  const [permission, requestPermission] = useCameraPermissions()
+  const [scannedBarcode, setScannedBarcode] = useState<string | null>(null)
 
   if (!permission) {
     // Camera permissions are still loading.
-    return <View />;
+    return <View />
   }
 
   if (!permission.granted) {
@@ -18,23 +18,31 @@ export default function App() {
         <Text style={styles.message}>We need your permission to show the camera</Text>
         <Button onPress={requestPermission} title="grant permission" />
       </View>
-    );
+    )
   }
 
-  function toggleCameraFacing() {
-    setFacing(current => (current === 'back' ? 'front' : 'back'));
+
+  function handleScannedBarcode(scanResult: BarcodeScanningResult): void {
+    if (/^\d+$/.test(scanResult.data)) {
+      setScannedBarcode(scanResult.data)
+    }
   }
 
   return (
     <View style={styles.container}>
-      <CameraView style={styles.camera} facing={facing} />
-      <View style={styles.buttonContainer}>
-        <TouchableOpacity style={styles.button} onPress={toggleCameraFacing}>
-          <Text style={styles.text}>Flip Camera</Text>
-        </TouchableOpacity>
-      </View>
+      <CameraView
+        style={styles.camera}
+        barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8'] }}
+        onBarcodeScanned={scannedBarcode ? undefined : handleScannedBarcode}
+      />
+      {scannedBarcode && (
+        <View style={styles.resultBox}>
+          <Text style={styles.resultText}>Barcode: {scannedBarcode}</Text>
+          <Button title="Scan again" onPress={() => setScannedBarcode(null)} />
+        </View>
+      )}
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -66,4 +74,16 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: 'white',
   },
-});
+  resultBox: {
+    //flex: 1,
+    position: 'absolute',
+    alignItems: 'center',
+    padding: 16,
+    borderRadius: 8,
+  },
+  resultText: {
+    color: 'white',
+    fontSize: 18,
+    marginBottom: 8,
+  }
+})
