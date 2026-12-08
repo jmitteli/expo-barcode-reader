@@ -4,6 +4,7 @@ import { Button, StyleSheet, Text, View } from 'react-native';
 
 export default function App() {
   const [permission, requestPermission] = useCameraPermissions()
+  // Last scanned barcode. null = nothing scanned yet
   const [scannedBarcode, setScannedBarcode] = useState<string | null>(null)
 
   if (!permission) {
@@ -21,7 +22,8 @@ export default function App() {
     )
   }
 
-
+  // Called by cameraview when a barcode is detected, only digits allowed it rejects everything else
+  //Also only EAN codes used 
   function handleScannedBarcode(scanResult: BarcodeScanningResult): void {
     if (/^\d+$/.test(scanResult.data)) {
       setScannedBarcode(scanResult.data)
@@ -33,6 +35,7 @@ export default function App() {
       <CameraView
         style={styles.camera}
         barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8'] }}
+        // Passing undefined stops scanning, so the same barcode isn't handled on every frame
         onBarcodeScanned={scannedBarcode ? undefined : handleScannedBarcode}
       />
       {scannedBarcode && (
@@ -57,29 +60,15 @@ const styles = StyleSheet.create({
   camera: {
     flex: 1,
   },
-  buttonContainer: {
-    position: 'absolute',
-    bottom: 64,
-    flexDirection: 'row',
-    backgroundColor: 'transparent',
-    width: '100%',
-    paddingHorizontal: 64,
-  },
-  button: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  text: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: 'white',
-  },
   resultBox: {
     //flex: 1,
     position: 'absolute',
+    bottom: 48,
+    alignSelf: 'center',
     alignItems: 'center',
     padding: 16,
     borderRadius: 8,
+    backgroundColor: 'black',
   },
   resultText: {
     color: 'white',
